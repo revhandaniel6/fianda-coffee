@@ -218,9 +218,10 @@
 
   if (openCartBtn && cartDrawer) {
     openCartBtn.addEventListener('click', function () {
-      if (orderSuccessView && state.cart.length > 0) {
+      if (orderSuccessView) {
         orderSuccessView.hidden = true;
       }
+      syncCartUI();
       window.FiandaDrawer.open(cartDrawer, openCartBtn);
     });
   }
