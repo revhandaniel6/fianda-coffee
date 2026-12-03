@@ -1,0 +1,4 @@
+database/*.sqlite*
+database/test_cookies.txt
+.DS_Store
+Thumbs.db
