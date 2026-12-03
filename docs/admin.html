@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel Kasir &amp; Dapur - Fianda Coffee Payakumbuh</title>
+  <meta name="description" content="Kelola antrean pesanan, konfirmasi reservasi meja, dan perbarui harga maupun ketersediaan menu Fianda Coffee Payakumbuh.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('fianda_theme');
+        if (saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./assets/css/styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="./index.html" class="brand-mark">
+        <span class="brand-name">Fianda Coffee</span>
+        <span class="brand-sub">Roastery &amp; Eatery Payakumbuh</span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="Navigasi utama">
+        <a href="./index.html#tentang" class="nav-link">Tentang Roastery</a>
+        <a href="./index.html#menu" class="nav-link">Menu &amp; Pesan</a>
+        <a href="./index.html#reservasi" class="nav-link">Reservasi Meja</a>
+        <a href="./lacak.html" class="nav-link">Lacak Status</a>
+        <a href="./admin.html" class="nav-link" aria-current="page">Panel Kasir</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" id="theme-toggle" class="icon-btn" aria-pressed="false" aria-label="Ganti ke mode gelap">
+          <svg id="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <svg id="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" hidden>
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <span id="theme-label">Gelap</span>
+        </button>
+
+        <button type="button" id="open-mobile-nav-btn" class="icon-btn mobile-menu-btn" aria-controls="mobile-nav-drawer" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+          <span>Menu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+
+  <aside id="mobile-nav-drawer" class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="mobile-nav-title" hidden>
+    <div class="drawer-header">
+      <h2 id="mobile-nav-title" class="drawer-title">Navigasi Fianda</h2>
+      <button type="button" id="close-mobile-nav-btn" class="icon-btn" aria-label="Tutup menu navigasi">Tutup</button>
+    </div>
+    <div class="drawer-body">
+      <nav aria-label="Navigasi seluler">
+        <ul class="mobile-nav-list">
+          <li><a href="./index.html#tentang" class="mobile-nav-link">Tentang Roastery</a></li>
+          <li><a href="./index.html#menu" class="mobile-nav-link">Menu &amp; Pesan Online</a></li>
+          <li><a href="./index.html#reservasi" class="mobile-nav-link">Reservasi Meja</a></li>
+          <li><a href="./lacak.html" class="mobile-nav-link">Lacak Status Pesanan</a></li>
+          <li><a href="./admin.html" class="mobile-nav-link">Panel Kasir &amp; Dapur</a></li>
+        </ul>
+      </nav>
+    </div>
+  </aside>
+
+  <main id="main-content" class="subpage-main" tabindex="-1">
+    <div class="container">
+      <section id="admin-login-section" style="max-width: 480px; margin-inline: auto;">
+        <p class="section-kicker">Akses Operasional Tim</p>
+        <h1 class="section-heading">Masuk ke Panel Kasir &amp; Dapur</h1>
+        <p class="story-copy">
+          Pada edisi GitHub Pages statis ini, data dikelola pada penyimpanan browser lokal perangkat Anda. Gunakan server PHP + SQLite di repositori untuk sinkronisasi kasir multi-perangkat.
+        </p>
+
+        <div class="disclosure-note">
+          Akun bawaan untuk uji coba: username <strong>kasir</strong>, kata sandi <strong>fianda146</strong>.
+        </div>
+
+        <div id="login-feedback" class="feedback-banner" role="alert" aria-live="assertive" hidden></div>
+
+        <form id="admin-login-form" class="form-card form-grid" novalidate>
+          <div class="form-field">
+            <label for="adm-username" class="field-label">Username Staf</label>
+            <input type="text" id="adm-username" name="username" class="text-input" autocomplete="username" required>
+          </div>
+          <div class="form-field">
+            <label for="adm-password" class="field-label">Kata Sandi</label>
+            <input type="password" id="adm-password" name="password" class="text-input" autocomplete="current-password" required>
+          </div>
+          <button type="submit" id="login-submit-btn" class="btn btn-primary">Masuk ke Panel Kasir</button>
+        </form>
+      </section>
+
+      <section id="admin-dashboard-section" hidden>
+        <div class="menu-header-row">
+          <div>
+            <p class="section-kicker">Kasir &amp; Dapur · Mode GitHub Pages Lokal</p>
+            <h1 class="section-heading">Meja Kerja Operasional Fianda</h1>
+          </div>
+          <div class="hero-cta-row">
+            <button type="button" id="refresh-admin-btn" class="btn btn-secondary btn-small">Muat Ulang Data</button>
+            <button type="button" id="logout-admin-btn" class="btn btn-secondary btn-small">Keluar Sesi</button>
+          </div>
+        </div>
+
+        <section class="stats-strip" aria-label="Ringkasan data langsung">
+          <div class="stat-tile">
+            <p class="stat-tile-label">Pesanan Aktif</p>
+            <p id="stat-active-orders" class="stat-tile-value">0</p>
+          </div>
+          <div class="stat-tile">
+            <p class="stat-tile-label">Pesanan Hari Ini</p>
+            <p id="stat-today-orders" class="stat-tile-value">0</p>
+          </div>
+          <div class="stat-tile">
+            <p class="stat-tile-label">Total Omzet Hari Ini</p>
+            <p id="stat-today-revenue" class="stat-tile-value">Rp 0</p>
+          </div>
+          <div class="stat-tile">
+            <p class="stat-tile-label">Reservasi Mendatang</p>
+            <p id="stat-reservations" class="stat-tile-value">0</p>
+          </div>
+          <div class="stat-tile">
+            <p class="stat-tile-label">Menu Tersedia</p>
+            <p id="stat-menu-count" class="stat-tile-value">0</p>
+          </div>
+        </section>
+
+        <div id="admin-loading" class="state-panel" role="status" aria-live="polite">
+          <div>
+            <h3>Memuat data operasional Fianda</h3>
+            <p>Membaca pesanan, reservasi, dan katalog menu...</p>
+          </div>
+        </div>
+
+        <div id="admin-error" class="state-panel state-panel-error" role="alert" hidden>
+          <div>
+            <h3>Gagal memuat data kasir</h3>
+            <p id="admin-error-detail">Silakan coba muat ulang atau masuk kembali.</p>
+          </div>
+          <button type="button" id="retry-admin-btn" class="btn btn-secondary">Coba Muat Ulang</button>
+        </div>
+
+        <div id="admin-action-feedback" class="feedback-banner" role="status" aria-live="polite" style="margin-bottom: 1.25rem;" hidden></div>
+
+        <div id="admin-workspace" hidden>
+          <div role="tablist" aria-label="Bagian operasional kasir" class="tablist" id="admin-tablist" style="margin-bottom: 1.5rem;">
+            <button type="button" role="tab" class="tab-btn" id="adm-tab-orders" aria-selected="true" aria-controls="panel-orders">Antrean Pesanan</button>
+            <button type="button" role="tab" class="tab-btn" id="adm-tab-reservations" aria-selected="false" tabindex="-1" aria-controls="panel-reservations">Reservasi Meja</button>
+            <button type="button" role="tab" class="tab-btn" id="adm-tab-menu" aria-selected="false" tabindex="-1" aria-controls="panel-menu">Kelola Katalog Menu</button>
+          </div>
+
+          <section id="panel-orders" role="tabpanel" aria-labelledby="adm-tab-orders">
+            <div id="orders-empty" class="state-panel" hidden>
+              <div>
+                <h3>Belum ada pesanan masuk</h3>
+                <p>Pesanan yang dibuat pengunjung dari halaman katalog menu akan tampil otomatis di sini.</p>
+              </div>
+              <a href="./index.html#menu" class="btn btn-secondary btn-small">Buka Katalog Pelanggan</a>
+            </div>
+            <div id="orders-table-wrap" class="table-scroll" hidden>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Kode &amp; Waktu</th>
+                    <th scope="col">Pemesan</th>
+                    <th scope="col">Layanan &amp; Tujuan</th>
+                    <th scope="col">Rincian Menu</th>
+                    <th scope="col">Total</th>
+                    <th scope="col">Status &amp; Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="orders-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="panel-reservations" role="tabpanel" aria-labelledby="adm-tab-reservations" hidden>
+            <div id="reservations-empty" class="state-panel" hidden>
+              <div>
+                <h3>Belum ada reservasi meja</h3>
+                <p>Permintaan reservasi area indoor, outdoor, atau rooftop akan muncul di daftar ini.</p>
+              </div>
+            </div>
+            <div id="reservations-table-wrap" class="table-scroll" hidden>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Kode</th>
+                    <th scope="col">Tamu</th>
+                    <th scope="col">Jadwal &amp; Area</th>
+                    <th scope="col">Catatan</th>
+                    <th scope="col">Status &amp; Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="reservations-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="panel-menu" role="tabpanel" aria-labelledby="adm-tab-menu" hidden>
+            <div class="visit-layout">
+              <div class="form-card">
+                <h2 class="section-heading">Tambah Menu Baru</h2>
+                <form id="add-menu-form" class="form-grid" novalidate>
+                  <div class="form-field">
+                    <label for="new-menu-name" class="field-label">Nama Sajian</label>
+                    <input type="text" id="new-menu-name" class="text-input" placeholder="Contoh: Kopi Susu Gula Aren Panas" required maxlength="80">
+                  </div>
+                  <div class="form-row-2">
+                    <div class="form-field">
+                      <label for="new-menu-cat" class="field-label">Kategori</label>
+                      <select id="new-menu-cat" class="select-input">
+                        <option value="kopi-susu">Kopi Susu</option>
+                        <option value="manual-brew">Manual Brew &amp; Espresso</option>
+                        <option value="non-kopi">Non-Kopi</option>
+                        <option value="makanan">Makanan &amp; Camilan</option>
+                        <option value="roastery-beans">Biji Sangrai</option>
+                      </select>
+                    </div>
+                    <div class="form-field">
+                      <label for="new-menu-price" class="field-label">Harga (Rp)</label>
+                      <input type="number" id="new-menu-price" class="text-input" min="1000" step="500" value="25000" required>
+                    </div>
+                  </div>
+                  <div class="form-field">
+                    <label for="new-menu-image" class="field-label">Foto Sajian</label>
+                    <select id="new-menu-image" class="select-input">
+                      <option value="./assets/images/fianda-booster.jpg">Foto Kopi Susu / Minuman Dingin</option>
+                      <option value="./assets/images/vietnam-drip.jpg">Foto Seduh Manual &amp; Biji Kopi</option>
+                      <option value="./assets/images/iga-bakar.jpg">Foto Iga Bakar / Hidangan Utama</option>
+                      <option value="./assets/images/eatery-snack.jpg">Foto Nasi Goreng &amp; Camilan</option>
+                      <option value="./assets/images/hero-roastery.jpg">Foto Suasana Roastery</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label for="new-menu-desc" class="field-label">Deskripsi Singkat</label>
+                    <textarea id="new-menu-desc" class="textarea-input" placeholder="Jelaskan bahan, rasa, atau porsi menu..." required maxlength="320"></textarea>
+                  </div>
+                  <button type="submit" id="add-menu-submit" class="btn btn-primary">Simpan ke Katalog</button>
+                </form>
+              </div>
+
+              <div>
+                <h2 class="section-heading">Daftar Menu Aktif &amp; Ubah Harga</h2>
+                <div id="admin-menu-empty" class="state-panel" hidden>
+                  <div>
+                    <h3>Katalog kosong</h3>
+                    <p>Tambahkan menu pertama lewat formulir di samping.</p>
+                  </div>
+                </div>
+                <div id="admin-menu-table-wrap" class="table-scroll">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Menu</th>
+                        <th scope="col">Harga (Rp)</th>
+                        <th scope="col">Stok &amp; Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="admin-menu-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <p class="brand-name">Fianda Coffee Roastery &amp; Eatery</p>
+        <p class="story-copy">
+          Jl. Tan Malaka No.146, Napar, Kec. Payakumbuh Utara, Kota Payakumbuh, Sumatera Barat 26219.
+          <br>
+          Telepon &amp; WhatsApp: <a href="tel:081277970863">0812-7797-0863</a> · Bersertifikat Halal MUI.
+        </p>
+      </div>
+
+      <div class="footer-links" aria-label="Tautan cepat">
+        <a href="./index.html#menu">Katalog Menu</a>
+        <a href="./index.html#reservasi">Reservasi Meja</a>
+        <a href="./lacak.html">Lacak Pesanan</a>
+        <a href="./admin.html">Panel Kasir</a>
+        <a href="https://share.google/HM4DeIRIX5GERvQeC" target="_blank" rel="noopener noreferrer">Profil Google</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./assets/js/theme-nav.js" defer></script>
+  <script src="./assets/js/api-client.js" defer></script>
+  <script src="./assets/js/admin.js" defer></script>
+</body>
+</html>

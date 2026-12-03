@@ -1,10 +1,12 @@
 // Admin cashier & kitchen panel interactions.
 (function () {
+  const api = window.FiandaApi;
   const mainEl = document.getElementById('main-content');
-  if (!mainEl) return;
+  if (!api || !mainEl) return;
 
   const csrfToken = mainEl.dataset.csrf || '';
-  const isAuthed = mainEl.dataset.authed === '1';
+  const loginSection = document.getElementById('admin-login-section');
+  const dashboardSection = document.getElementById('admin-dashboard-section');
 
   const SERVICE_LABELS = {
     dine_in: 'Dine-in',
@@ -16,7 +18,14 @@
     return 'Rp ' + Number(val || 0).toLocaleString('id-ID');
   }
 
-  // Login screen handler
+  function syncStaticAuthView() {
+    if (!api.isStaticMode || !loginSection || !dashboardSection) return false;
+    const staff = api.currentStaff();
+    loginSection.hidden = Boolean(staff);
+    dashboardSection.hidden = !Boolean(staff);
+    return Boolean(staff);
+  }
+
   const loginForm = document.getElementById('admin-login-form');
   const loginFeedback = document.getElementById('login-feedback');
   const loginSubmitBtn = document.getElementById('login-submit-btn');
@@ -35,16 +44,13 @@
       }
 
       try {
-        const resp = await fetch('/api/admin.php', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ action: 'login', username, password })
-        });
-        const data = await resp.json();
-        if (!resp.ok) {
-          throw new Error(data.error || 'Gagal masuk.');
+        await api.adminLogin(username, password);
+        if (api.isStaticMode) {
+          syncStaticAuthView();
+          loadDashboard();
+        } else {
+          window.location.reload();
         }
-        window.location.reload();
       } catch (err) {
         if (loginFeedback) {
           loginFeedback.className = 'feedback-banner feedback-error';
@@ -60,7 +66,7 @@
     });
   }
 
-  if (!isAuthed) return;
+  const isAuthed = api.isStaticMode ? syncStaticAuthView() : mainEl.dataset.authed === '1';
 
   const loadingEl = document.getElementById('admin-loading');
   const errorEl = document.getElementById('admin-error');
@@ -75,7 +81,6 @@
     actionFeedback.hidden = false;
   }
 
-  // Tab navigation with arrow keys
   const tabList = document.getElementById('admin-tablist');
   if (tabList) {
     const tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
@@ -107,17 +112,7 @@
 
   async function updateEntityStatus(entity, id, status) {
     try {
-      const resp = await fetch('/api/admin.php', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          'X-CSRF-Token': csrfToken
-        },
-        body: JSON.stringify({ entity, id, status })
-      });
-      const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'Gagal memperbarui status.');
+      await api.adminUpdateStatus({ entity: entity, id: id, status: status }, csrfToken);
       showActionMessage('Status berhasil diperbarui.', false);
       loadDashboard();
     } catch (err) {
@@ -127,17 +122,7 @@
 
   async function updateMenuItem(payload) {
     try {
-      const resp = await fetch('/api/menu.php', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          'X-CSRF-Token': csrfToken
-        },
-        body: JSON.stringify(payload)
-      });
-      const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'Gagal memperbarui menu.');
+      await api.adminUpdateMenu(payload, csrfToken);
       showActionMessage('Perubahan menu disimpan.', false);
       loadDashboard();
     } catch (err) {
@@ -148,17 +133,7 @@
   async function deleteMenuItem(id, name) {
     if (!window.confirm('Hapus menu "' + name + '" dari katalog?')) return;
     try {
-      const resp = await fetch('/api/menu.php', {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          'X-CSRF-Token': csrfToken
-        },
-        body: JSON.stringify({ id })
-      });
-      const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'Gagal menghapus menu.');
+      await api.adminDeleteMenu(id, csrfToken);
       showActionMessage('Menu "' + name + '" telah dihapus.', false);
       loadDashboard();
     } catch (err) {
@@ -399,14 +374,12 @@
   }
 
   async function loadDashboard() {
-    if (loadingEl) loadingEl.hidden = false;
+    if (!loadingEl) return;
+    loadingEl.hidden = false;
     if (errorEl) errorEl.hidden = true;
     try {
-      const resp = await fetch('/api/admin.php', { headers: { Accept: 'application/json' } });
-      const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'Gagal memuat data kasir.');
-
-      if (loadingEl) loadingEl.hidden = true;
+      const data = await api.adminDashboard();
+      loadingEl.hidden = true;
       if (workspaceEl) workspaceEl.hidden = false;
 
       const s = data.stats || {};
@@ -420,7 +393,7 @@
       renderReservations(data.reservations || [], data.reservation_status_labels || {});
       renderAdminMenu(data.menu_items || [], data.category_labels || {});
     } catch (err) {
-      if (loadingEl) loadingEl.hidden = true;
+      loadingEl.hidden = true;
       if (workspaceEl) workspaceEl.hidden = true;
       if (errorEl) errorEl.hidden = false;
       if (errorDetail) errorDetail.textContent = err.message;
@@ -446,17 +419,7 @@
       }
 
       try {
-        const resp = await fetch('/api/menu.php', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-            'X-CSRF-Token': csrfToken
-          },
-          body: JSON.stringify(payload)
-        });
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.error || 'Gagal menambah menu.');
+        const data = await api.adminCreateMenu(payload, csrfToken);
         addMenuForm.reset();
         showActionMessage('Menu baru "' + data.item.name + '" berhasil ditambahkan.', false);
         loadDashboard();
@@ -479,18 +442,16 @@
   if (retryBtn) retryBtn.addEventListener('click', loadDashboard);
   if (logoutBtn) {
     logoutBtn.addEventListener('click', async function () {
-      await fetch('/api/admin.php', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          'X-CSRF-Token': csrfToken
-        },
-        body: JSON.stringify({ action: 'logout' })
-      });
-      window.location.reload();
+      await api.adminLogout(csrfToken);
+      if (api.isStaticMode) {
+        syncStaticAuthView();
+      } else {
+        window.location.reload();
+      }
     });
   }
 
-  loadDashboard();
+  if (isAuthed) {
+    loadDashboard();
+  }
 })();

@@ -481,6 +481,7 @@ require dirname(__DIR__) . '/src/partials/header.php';
 </aside>
 
 <?php require dirname(__DIR__) . '/src/partials/footer.php'; ?>
+<script src="/assets/js/api-client.js" defer></script>
 <script src="/assets/js/app.js" defer></script>
 </body>
 </html>

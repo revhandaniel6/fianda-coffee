@@ -225,6 +225,7 @@ require dirname(__DIR__) . '/src/partials/header.php';
 </main>
 
 <?php require dirname(__DIR__) . '/src/partials/footer.php'; ?>
+<script src="/assets/js/api-client.js" defer></script>
 <script src="/assets/js/admin.js" defer></script>
 </body>
 </html>

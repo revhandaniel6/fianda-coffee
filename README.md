@@ -1,10 +1,15 @@
-# Fianda Coffee Roastery & Eatery Payakumbuh (Fullstack Web App)
+# Fianda Coffee Roastery & Eatery Payakumbuh
 
-Aplikasi web fullstack untuk **Fianda Coffee Roastery and Eatery Payakumbuh** (`Jl. Tan Malaka No.146, Napar, Kec. Payakumbuh Utara, Kota Payakumbuh, Sumatera Barat 26219`) berbasis **PHP 8.1 + SQLite**.
+Website untuk **Fianda Coffee Roastery and Eatery Payakumbuh** (`Jl. Tan Malaka No.146, Napar, Kec. Payakumbuh Utara, Kota Payakumbuh, Sumatera Barat 26219`).
 
-## Cara Menjalankan Langsung
+## 1. Edisi GitHub Pages (Domain github.io)
+Website versi statis dapat dibuka langsung melalui domain GitHub Pages:
+- https://revhandaniel6.github.io/fianda-coffee/
 
-### Windows (1 Klik atau Terminal)
+Folder sumber GitHub Pages berada di `docs/` (`index.html`, `lacak.html`, `admin.html`). Karena GitHub Pages hanya melayani berkas statis tanpa PHP/SQLite, pesanan, reservasi meja, dan pembaruan katalog di versi ini disimpan pada penyimpanan lokal browser (`localStorage`).
+
+## 2. Edisi Fullstack PHP 8.1 + SQLite
+Untuk penyimpanan database SQLite terpusat dan panel kasir multi-perangkat:
 Klik ganda `start.bat` atau jalankan di PowerShell/CMD dari folder proyek:
 ```powershell
 php -S 127.0.0.1:8080 -t public
@@ -15,10 +20,3 @@ Lalu buka:
 - **Panel Kasir & Dapur:** `http://127.0.0.1:8080/admin.php` (akun bawaan: username `kasir`, sandi `fianda146`)
 
 Database SQLite (`database/fianda.sqlite`) dibuat dan diisi data awal secara otomatis saat permintaan pertama diterima.
-
-## Fitur Utama
-- **Katalog Menu & Pemesanan Online:** Filter kategori, pencarian langsung, keranjang persisten, pilihan layanan Dine-in, Pickup Kasir, atau Delivery area Payakumbuh (Fianda Booster & eatery).
-- **Reservasi Meja:** Pemesanan area Indoor, Outdoor, dan Rooftop lengkap dengan validasi jam operasional nyata WIB Payakumbuh (`09.00 - 23.00`, Jumat `09.00 - 23.30`).
-- **Pelacakan Status:** Pencarian kode pesanan (`FND-...`), kode reservasi (`RSV-...`), atau nomor WhatsApp.
-- **Ulasan Asli & Catatan Pengunjung:** Menampilkan rating 4,7/5 (185 ulasan Google) beserta formulir catatan tamu yang tersimpan di SQLite.
-- **Panel Kasir & Dapur (`/admin.php`):** Login sesi staf, pemantauan metrik harian langsung dari SQLite, pembaruan status pesanan/reservasi, serta CRUD katalog menu & harga.

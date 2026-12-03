@@ -1,5 +1,8 @@
 // Customer order and reservation status tracking logic.
 (function () {
+  const api = window.FiandaApi;
+  if (!api) return;
+
   const form = document.getElementById('track-form');
   const typeSelect = document.getElementById('track-type');
   const queryInput = document.getElementById('track-query');
@@ -131,7 +134,6 @@
     }
 
     const isCode = raw.toUpperCase().startsWith('FND-') || raw.toUpperCase().startsWith('RSV-');
-    const endpoint = kind === 'reservation' ? '/api/reservations.php' : '/api/orders.php';
     const paramKey = isCode ? 'code' : 'phone';
 
     if (loadingEl) loadingEl.hidden = false;
@@ -141,21 +143,13 @@
     }
 
     try {
-      const resp = await fetch(endpoint + '?' + paramKey + '=' + encodeURIComponent(raw), {
-        headers: { Accept: 'application/json' }
-      });
-      const data = await resp.json();
+      const data = kind === 'reservation'
+        ? await api.lookupReservation(paramKey, raw)
+        : await api.lookupOrder(paramKey, raw);
+
       if (loadingEl) loadingEl.hidden = true;
-
-      if (resp.status === 404) {
-        if (emptyEl) emptyEl.hidden = false;
-        return;
-      }
-      if (!resp.ok) {
-        throw new Error(data.error || 'Gagal mencari data.');
-      }
-
       const labels = data.status_labels || {};
+
       if (kind === 'reservation') {
         const list = data.reservations || [];
         if (list.length === 0) {
@@ -177,14 +171,24 @@
       }
     } catch (err) {
       if (loadingEl) loadingEl.hidden = true;
-      if (errorEl) errorEl.hidden = false;
-      if (errorMsg) errorMsg.textContent = err.message;
+      if (err.status === 404) {
+        if (emptyEl) emptyEl.hidden = false;
+      } else {
+        if (errorEl) errorEl.hidden = false;
+        if (errorMsg) errorMsg.textContent = err.message;
+      }
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
         submitBtn.textContent = 'Periksa Status Sekarang';
       }
     }
+  }
+
+  if (queryInput && queryInput.value.trim() === '') {
+    const urlParams = new URLSearchParams(window.location.search);
+    const codeParam = urlParams.get('code');
+    if (codeParam) queryInput.value = codeParam.toUpperCase();
   }
 
   if (form) {

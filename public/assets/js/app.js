@@ -1,5 +1,8 @@
 // Customer storefront logic: menu filtering, cart persistence, checkout, reservations, and visitor reviews.
 (function () {
+  const api = window.FiandaApi;
+  if (!api) return;
+
   const CATEGORY_LABELS = {
     'kopi-susu': 'Kopi Susu',
     'manual-brew': 'Manual Brew & Espresso',
@@ -197,16 +200,21 @@
     syncCardActionSlots();
   }
 
-  // Bind initial featured add-to-cart buttons
-  document.querySelectorAll('.js-add-to-cart').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      addToCart(btn.dataset.id, btn.dataset.name, btn.dataset.price);
-      if (cartDrawer && openCartBtn) {
-        if (orderSuccessView) orderSuccessView.hidden = true;
-        window.FiandaDrawer.open(cartDrawer, openCartBtn);
-      }
+  function bindFeaturedButtons() {
+    document.querySelectorAll('.js-add-to-cart').forEach(function (btn) {
+      if (btn.dataset.bound === '1') return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', function () {
+        addToCart(btn.dataset.id, btn.dataset.name, btn.dataset.price);
+        if (cartDrawer && openCartBtn) {
+          if (orderSuccessView) orderSuccessView.hidden = true;
+          window.FiandaDrawer.open(cartDrawer, openCartBtn);
+        }
+      });
     });
-  });
+  }
+
+  bindFeaturedButtons();
 
   if (openCartBtn && cartDrawer) {
     openCartBtn.addEventListener('click', function () {
@@ -229,7 +237,6 @@
     });
   }
 
-  // Dynamic service type field label in checkout
   const serviceSelect = document.getElementById('ord-service');
   const locationLabel = document.getElementById('ord-location-label');
   const locationInput = document.getElementById('ord-location');
@@ -251,7 +258,6 @@
     });
   }
 
-  // Menu API filtering & search with loading/empty/error states
   const menuGrid = document.getElementById('menu-grid');
   const menuLoading = document.getElementById('menu-loading');
   const menuEmpty = document.getElementById('menu-empty');
@@ -345,16 +351,8 @@
     if (menuEmpty) menuEmpty.hidden = true;
     menuGrid.hidden = true;
 
-    const params = new URLSearchParams();
-    if (state.category !== 'all') params.set('category', state.category);
-    if (state.search.trim() !== '') params.set('q', state.search.trim());
-
     try {
-      const resp = await fetch('/api/menu.php?' + params.toString(), { headers: { Accept: 'application/json' } });
-      if (!resp.ok) {
-        throw new Error('Server mengembalikan status ' + resp.status);
-      }
-      const data = await resp.json();
+      const data = await api.getMenu(state.category, state.search);
       state.menuCache = data.items || [];
       if (menuLoading) menuLoading.hidden = true;
       renderMenuItems(state.menuCache);
@@ -423,7 +421,6 @@
     });
   }
 
-  // Checkout Order Submission
   const checkoutForm = document.getElementById('checkout-form');
   const checkoutSubmitBtn = document.getElementById('checkout-submit-btn');
   const createdOrderCodeEl = document.getElementById('created-order-code');
@@ -459,23 +456,14 @@
       }
 
       try {
-        const resp = await fetch('/api/orders.php', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await resp.json();
-        if (!resp.ok) {
-          throw new Error(data.error || 'Pesanan tidak dapat diproses.');
-        }
-
+        const data = await api.createOrder(payload);
         const code = data.order.order_code;
         clearCart();
         checkoutForm.reset();
         if (cartEmptyEl) cartEmptyEl.hidden = true;
         if (cartActiveEl) cartActiveEl.hidden = true;
         if (createdOrderCodeEl) createdOrderCodeEl.textContent = code;
-        if (trackCreatedOrderLink) trackCreatedOrderLink.href = '/lacak.php?code=' + encodeURIComponent(code);
+        if (trackCreatedOrderLink) trackCreatedOrderLink.href = api.trackPageUrl(code);
         if (orderSuccessView) orderSuccessView.hidden = false;
       } catch (err) {
         if (orderFeedback) {
@@ -502,7 +490,6 @@
     });
   }
 
-  // Table Reservation Submission
   const resForm = document.getElementById('reservation-form');
   const resSubmitBtn = document.getElementById('res-submit-btn');
   const resFeedback = document.getElementById('res-feedback');
@@ -528,16 +515,7 @@
       }
 
       try {
-        const resp = await fetch('/api/reservations.php', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await resp.json();
-        if (!resp.ok) {
-          throw new Error(data.error || 'Reservasi meja belum berhasil.');
-        }
-
+        const data = await api.createReservation(payload);
         const r = data.reservation;
         if (resFeedback) {
           resFeedback.className = 'feedback-banner feedback-success';
@@ -547,7 +525,7 @@
           const detail = document.createElement('span');
           detail.textContent = r.party_size + ' orang di area ' + r.seating_area + ' pada ' + r.reservation_date + ' pukul ' + r.reservation_time + ' WIB. ';
           const link = document.createElement('a');
-          link.href = '/lacak.php?code=' + encodeURIComponent(r.booking_code);
+          link.href = api.trackPageUrl(r.booking_code);
           link.textContent = 'Lacak reservasi';
           resFeedback.appendChild(strong);
           resFeedback.appendChild(detail);
@@ -570,11 +548,53 @@
     });
   }
 
-  // Guest Review / Note Submission
   const reviewForm = document.getElementById('review-form');
   const reviewSubmitBtn = document.getElementById('review-submit-btn');
   const reviewFeedback = document.getElementById('review-feedback');
   const reviewList = document.getElementById('review-list');
+
+  function createReviewElement(n) {
+    const item = document.createElement('article');
+    item.className = 'review-item';
+
+    const top = document.createElement('div');
+    top.className = 'review-top';
+
+    const authorWrap = document.createElement('div');
+    authorWrap.className = 'review-author-wrap';
+
+    const avatar = document.createElement('span');
+    avatar.className = 'initial-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.textContent = (n.author_name || 'P').charAt(0).toUpperCase();
+
+    const nameBox = document.createElement('div');
+    const strong = document.createElement('strong');
+    strong.textContent = n.author_name;
+    const src = document.createElement('div');
+    src.className = 'review-source';
+    src.textContent = n.source_label;
+    nameBox.appendChild(strong);
+    nameBox.appendChild(src);
+
+    authorWrap.appendChild(avatar);
+    authorWrap.appendChild(nameBox);
+
+    const ratingEl = document.createElement('span');
+    ratingEl.className = 'review-rating';
+    ratingEl.textContent = n.rating + ' / 5 bintang';
+
+    top.appendChild(authorWrap);
+    top.appendChild(ratingEl);
+
+    const commentEl = document.createElement('p');
+    commentEl.className = 'review-comment';
+    commentEl.textContent = n.comment;
+
+    item.appendChild(top);
+    item.appendChild(commentEl);
+    return item;
+  }
 
   if (reviewForm) {
     reviewForm.addEventListener('submit', async function (e) {
@@ -593,60 +613,10 @@
       }
 
       try {
-        const resp = await fetch('/api/reviews.php', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await resp.json();
-        if (!resp.ok) {
-          throw new Error(data.error || 'Catatan belum dapat disimpan.');
-        }
-
-        const n = data.note;
+        const data = await api.createReview(payload);
         if (reviewList) {
-          const item = document.createElement('article');
-          item.className = 'review-item';
-
-          const top = document.createElement('div');
-          top.className = 'review-top';
-
-          const authorWrap = document.createElement('div');
-          authorWrap.className = 'review-author-wrap';
-
-          const avatar = document.createElement('span');
-          avatar.className = 'initial-avatar';
-          avatar.setAttribute('aria-hidden', 'true');
-          avatar.textContent = (n.author_name || 'P').charAt(0).toUpperCase();
-
-          const nameBox = document.createElement('div');
-          const strong = document.createElement('strong');
-          strong.textContent = n.author_name;
-          const src = document.createElement('div');
-          src.className = 'review-source';
-          src.textContent = n.source_label;
-          nameBox.appendChild(strong);
-          nameBox.appendChild(src);
-
-          authorWrap.appendChild(avatar);
-          authorWrap.appendChild(nameBox);
-
-          const ratingEl = document.createElement('span');
-          ratingEl.className = 'review-rating';
-          ratingEl.textContent = n.rating + ' / 5 bintang';
-
-          top.appendChild(authorWrap);
-          top.appendChild(ratingEl);
-
-          const commentEl = document.createElement('p');
-          commentEl.className = 'review-comment';
-          commentEl.textContent = n.comment;
-
-          item.appendChild(top);
-          item.appendChild(commentEl);
-          reviewList.prepend(item);
+          reviewList.prepend(createReviewElement(data.note));
         }
-
         if (reviewFeedback) {
           reviewFeedback.className = 'feedback-banner feedback-success';
           reviewFeedback.textContent = 'Terima kasih. Catatan Anda sudah tersimpan.';
@@ -664,6 +634,53 @@
           reviewSubmitBtn.disabled = false;
           reviewSubmitBtn.textContent = 'Kirim Catatan Pengunjung';
         }
+      }
+    });
+  }
+
+  // Hydrate dynamic schedule, featured items, menu, and reviews when running in GitHub Pages static mode
+  if (api.isStaticMode) {
+    const hours = api.getHoursStatus();
+    const statusBadge = document.getElementById('hero-status-badge');
+    const statusText = document.getElementById('hero-status-text');
+    const todayHoursEl = document.getElementById('hero-today-hours');
+    if (statusBadge && statusText && todayHoursEl) {
+      statusBadge.className = 'status-badge ' + (hours.is_open ? 'status-open' : 'status-closed');
+      statusText.textContent = hours.status_text;
+      todayHoursEl.textContent = 'Hari ini (' + hours.day_name + '): ' + hours.today_hours;
+    }
+
+    const resDateInput = document.getElementById('res-date');
+    if (resDateInput) {
+      resDateInput.value = hours.today_date;
+      resDateInput.min = hours.today_date;
+    }
+
+    const hoursListEl = document.getElementById('hours-list');
+    if (hoursListEl) {
+      hoursListEl.replaceChildren();
+      Object.keys(hours.schedule).forEach(function (k) {
+        const slot = hours.schedule[k];
+        const li = document.createElement('li');
+        if (Number(k) === hours.today_iso_day) li.className = 'is-today';
+        const dSpan = document.createElement('span');
+        dSpan.textContent = slot.day + (Number(k) === hours.today_iso_day ? ' (Hari ini)' : '');
+        const tSpan = document.createElement('span');
+        tSpan.className = 'hours-time';
+        tSpan.textContent = slot.display;
+        li.appendChild(dSpan);
+        li.appendChild(tSpan);
+        hoursListEl.appendChild(li);
+      });
+    }
+
+    fetchMenu();
+    api.getReviews().then(function (data) {
+      if (reviewList && Array.isArray(data.notes)) {
+        reviewList.replaceChildren();
+        data.notes.forEach(function (note) {
+          reviewList.appendChild(createReviewElement(note));
+        });
       }
     });
   }
